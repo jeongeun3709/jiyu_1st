@@ -83,11 +83,8 @@ footer{background:var(--g);color:#cfe7dc;padding:26px;text-align:center;font-siz
 
 <section style="background:#f1e4cc">
 <h2>오늘의 사진을 남겨주세요 📸</h2>
-<p>행사 때 찍은 사진을 골라<br>지유에게 선물해 주세요.</p>
-<input type="file" id="file" accept="image/*" multiple hidden>
-<p style="margin-top:14px"><button class="btn" onclick="file.click()">사진 고르기</button></p>
-<div class="gal" id="gal"></div>
-<p style="margin-top:16px" id="shareWrap" hidden><a class="btn line" id="share" target="_blank" rel="noopener" style="color:var(--r)">사진 올리러 가기</a></p>
+<p>행사 때 찍은 사진을 올려<br>지유에게 선물해 주세요.</p>
+<p style="margin-top:14px"><a class="btn" href="https://drive.google.com/drive/folders/1htZJVvqgWFcDMtguHEjRiEPlkaXyN99A?usp=sharing" target="_blank" rel="noopener">구글 드라이브에 사진 올리기</a></p>
 </section>
 
 <footer>지유의 첫번째 생일 · 아빠 이훈 ♥ 엄마 김정은</footer>
@@ -128,23 +125,6 @@ function postForm(obj){return new Promise(res=>{
  document.body.append(f);
  fr.onload=()=>setTimeout(()=>{f.remove();fr.remove();res(true)},300);
  f.submit();setTimeout(()=>res(true),15000)})}
-$('file').onchange=async e=>{
- const files=[...e.target.files];if(!files.length)return;
- if(!SHEET_URL){toast('사진 저장 주소가 아직 연결되지 않았어요');e.target.value='';return}
- let n=0;
- for(const f of files){
-  const img=new Image();img.src=URL.createObjectURL(f);
-  try{await img.decode()}catch(err){continue}
-  const k=Math.min(1,1600/Math.max(img.width,img.height));
-  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  const data=c.toDataURL('image/jpeg',0.85).split(',')[1];
-  n++;toast(`사진 올리는 중 ${n}/${files.length}`);
-  try{await postForm({type:'photo',name:Date.now()+'_'+n+'.jpg',data})}catch(err){}
-  const t=document.createElement('img');t.src=c.toDataURL('image/jpeg',0.5);$('gal').append(t);
- }
- toast('사진 올리기가 끝났어요 💚');e.target.value='';
-};
 if(SHARE_URL){$('share').href=SHARE_URL;$('shareWrap').hidden=false}
 const bgm=$('bgm'),mus=$('mus');let off=false;
 const go=()=>{if(!off&&bgm.paused)bgm.play().then(()=>mus.textContent='🔊').catch(()=>{})};
