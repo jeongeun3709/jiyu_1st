@@ -133,7 +133,7 @@ $('file').onchange=async e=>{
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   const data=c.toDataURL('image/jpeg',0.85).split(',')[1];
   n++;toast(`사진 올리는 중 ${n}/${files.length}`);
-  try{await fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({type:'photo',name:Date.now()+'_'+n+'.jpg',data})})}catch(err){}
+  try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({type:'photo',name:Date.now()+'_'+n+'.jpg',data})});const t=await r.text();if(t.trim()!=='ok')throw new Error(t)}catch(err){toast('저장 실패: '+String(err.message||err).slice(0,60));await new Promise(r=>setTimeout(r,2500))}
   const t=document.createElement('img');t.src=c.toDataURL('image/jpeg',0.5);$('gal').append(t);
  }
  toast('사진 올리기가 끝났어요 💚');e.target.value='';
