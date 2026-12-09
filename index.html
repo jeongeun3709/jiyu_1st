@@ -43,6 +43,8 @@ p{line-height:1.8;font-size:16px}
 .m span{font-family:'Gaegu';font-size:20px}
 .m.used{opacity:.3}
 .m:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.nm{width:100%;max-width:260px;padding:12px;border-radius:12px;border:0;font:16px 'Gowun Batang',serif;text-align:center;margin-top:8px}
+.m:disabled{cursor:default}
 .res{min-height:92px;background:#00000030;border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .res b{font-family:'Gaegu';font-size:26px;color:var(--gold)}
 .btn{display:inline-block;border:0;border-radius:14px;padding:12px 16px;font:700 16px 'Gowun Batang',serif;background:var(--r);color:#fff;cursor:pointer;text-decoration:none}
@@ -52,6 +54,7 @@ p{line-height:1.8;font-size:16px}
 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .n{background:#03c75a}.k{background:#fee500;color:#222}.t{background:#1b6cf2}
 .transit{text-align:left;background:#fff;border-radius:18px;padding:16px 18px;margin-top:18px;line-height:1.9}
+.mus{position:fixed;top:14px;right:14px;z-index:9;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none}
 .toast.on{opacity:1}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px}
@@ -76,6 +79,7 @@ footer{background:var(--g);color:#cfe7dc;padding:26px;text-align:center;font-siz
 <h2>지유는 돌잡이로<br>무엇을 잡을까요?</h2>
 <p>구슬을 눌러 항아리에 넣어보세요.<br>마음이 바뀌면 다시 넣을 수 있어요.</p>
 <div class="jar"><div class="in" id="ball"></div></div>
+<input class="nm" id="nm" maxlength="20" placeholder="이름을 적어주세요" autocomplete="name">
 <div class="grid" id="grid"></div>
 <div class="res" id="res"><p>어떤 구슬을 넣어볼까요?</p></div>
 </section>
@@ -96,15 +100,19 @@ footer{background:var(--g);color:#cfe7dc;padding:26px;text-align:center;font-siz
 <input type="file" id="file" accept="image/*" multiple hidden>
 <p style="margin-top:14px"><button class="btn" onclick="file.click()">사진 고르기</button></p>
 <div class="gal" id="gal"></div>
-<p style="margin-top:16px" id="shareWrap" hidden><a class="btn line" id="share" target="_blank" rel="noopener" style="color:var(--r)">공유 폴더에 올리기</a></p>
+<p style="margin-top:16px" id="shareWrap" hidden><a class="btn line" id="share" target="_blank" rel="noopener" style="color:var(--r)">사진 올리러 가기</a></p>
 </section>
 
 <footer>지유의 첫번째 생일 · 아빠 이훈 ♥ 엄마 김정은</footer>
-</main><div class="toast" id="toast"></div>
+</main><audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+<button class="mus" id="mus" aria-label="배경음악 켜기/끄기">🔊</button>
+<div class="toast" id="toast"></div>
 
 <script>
 /* ★ 사진을 모을 구글 드라이브/구글 포토 공유 폴더 링크를 여기에 붙여넣으세요 (비워두면 버튼이 숨겨집니다) */
-const SHARE_URL="";
+const SHARE_URL="https://naver.me/xuFRSR9a";
+/* ★ 돌잡이 결과를 받을 구글 시트 주소(Apps Script 웹앱 URL)를 여기에 붙여넣으세요 */
+const SHEET_URL="";
 const ADDR="서울 강북구 삼양로 689", NAME="안토 우디플레이트";
 const $=id=>document.getElementById(id);
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)};
@@ -115,7 +123,11 @@ function reset(){cur=null;$('ball').className='in';document.querySelectorAll('.m
 function pick(i){const x=items[i];const ms=document.querySelectorAll('.m');
  ms.forEach((m,j)=>m.classList.toggle('used',j===i));
  const bl=$('ball');bl.className='in';bl.style.background=x[2];bl.textContent=x[1];void bl.offsetWidth;bl.className='in drop';cur=i;
- $('res').innerHTML=`<b>${x[0]} · ${x[3]}</b><button class="btn line" style="color:#fff" id="undo">취소하고 다시 넣기</button>`;$('undo').onclick=reset}
+ $('res').innerHTML=`<b>${x[0]} · ${x[3]}</b><div><button class="btn line" style="color:#fff" id="undo">취소하고 다시 넣기</button> <button class="btn" id="send">이걸로 정했어요</button></div>`;$('undo').onclick=reset;$('send').onclick=send}
+async function send(){const n=$('nm').value.trim();if(!n){toast('이름을 먼저 적어주세요');$('nm').focus();return}
+ const x=items[cur];$('send').disabled=true;
+ try{if(SHEET_URL)await fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({time:new Date().toLocaleString('ko-KR'),name:n,pick:x[0],wish:x[3]})})}catch(e){}
+ $('res').innerHTML=`<b>${n}님의 선택: ${x[0]}</b><p>소중한 마음 고마워요 💚</p>`;document.querySelectorAll('.m').forEach(m=>m.disabled=true)}
 $('copy').onclick=async()=>{const t=ADDR+" 안토 타워 114동 2층";try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast('주소가 복사되었어요')};
 const q=encodeURIComponent(ADDR+" "+NAME);
 $('nv').href="https://map.naver.com/p/search/"+q;
@@ -124,4 +136,10 @@ $('tm').href="tmap://search?name="+encodeURIComponent(NAME);
 $('tm').onclick=()=>setTimeout(()=>{if(!document.hidden)toast('티맵 앱이 설치되어 있어야 열려요')},1500);
 $('file').onchange=e=>{[...e.target.files].forEach(f=>{const i=new Image();i.src=URL.createObjectURL(f);$('gal').append(i)})};
 if(SHARE_URL){$('share').href=SHARE_URL;$('shareWrap').hidden=false}
+const bgm=$('bgm'),mus=$('mus');let off=false;
+const go=()=>{if(!off&&bgm.paused)bgm.play().then(()=>mus.textContent='🔊').catch(()=>{})};
+bgm.play().catch(()=>{mus.textContent='🔇'});
+['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,go,{once:false,passive:true}));
+mus.onclick=e=>{e.stopPropagation();if(bgm.paused){off=false;bgm.play();mus.textContent='🔊'}else{off=true;bgm.pause();mus.textContent='🔇'}};
+bgm.addEventListener('error',()=>mus.hidden=true);
 </script></body></html>
