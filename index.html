@@ -84,12 +84,14 @@ footer{background:var(--g);color:#cfe7dc;padding:26px;text-align:center;font-siz
 .vbar{height:8px;background:#ffffff26;border-radius:4px;overflow:hidden}
 .vbar i{display:block;height:100%;background:#e8c26a;border-radius:4px}
 .zc{display:flex;align-items:center;gap:10px;min-height:90px}
-.zc.l{justify-content:flex-end;text-align:left;padding-right:12px}
-.zc.r{justify-content:flex-start;text-align:left;padding-left:12px}
 .zc .zt{min-width:0}
 .zc .dt{font-size:12px;color:#a58c96}
 .zc .tt{font-size:15px;margin-top:2px;color:#4a3a40}
 .zc img{width:76px;height:76px;flex-shrink:0;object-fit:cover;border-radius:10px;background:#e9dcc3;display:block}
+.zc.lt{justify-content:flex-start;text-align:left;padding-left:12px}
+.zc.ip{justify-content:flex-start;padding-left:12px}
+.zc.ipl{justify-content:flex-end;padding-right:12px}
+.zc.rt{justify-content:flex-end;text-align:left;padding-right:12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 
@@ -252,16 +254,21 @@ const ROWS=[
  [null,['2026.11.01','300일','g06.jpg']],
  [['2027.01.06','첫 번째 생일','g07.jpg'],null]
 ];
-function zcell(m,side){
- const c=document.createElement('div');c.className='zc '+side;
- if(!m)return c;
- const img='<img src="'+m[2]+'" alt="'+m[1]+'" loading="lazy">';
- const txt='<div class="zt"><div class="dt">'+m[0]+'</div><div class="tt">'+m[1]+'</div></div>';
- c.innerHTML=(side==='l')?(txt+img):(img+txt);
- c.querySelector('img').onerror=function(){this.remove()};
- return c;
-}
-ROWS.forEach(r=>{const row=document.createElement('div');row.className='zr';row.append(zcell(r[0],'l'),zcell(r[1],'r'));tl.append(row)});
+ROWS.forEach(([L,R])=>{
+ const row=document.createElement('div');row.className='zr';
+ const mkImg=m=>{const i=new Image();i.loading='lazy';i.src=m[2];i.alt=m[1];i.onerror=()=>i.remove();return i};
+ const mkTxt=m=>{const t=document.createElement('div');t.className='zt';t.innerHTML='<div class="dt">'+m[0]+'</div><div class="tt">'+m[1]+'</div>';return t};
+ if(L){
+   const a=document.createElement('div');a.className='zc lt';a.append(mkTxt(L));
+   const b=document.createElement('div');b.className='zc ip';b.append(mkImg(L));
+   row.append(a,b);
+ }else{
+   const a=document.createElement('div');a.className='zc ipl';a.append(mkImg(R));
+   const b=document.createElement('div');b.className='zc rt';b.append(mkTxt(R));
+   row.append(a,b);
+ }
+ tl.append(row);
+});
 
 /* ===== 투표 결과 ===== */
 function loadVotes(){return new Promise((res,rej)=>{
